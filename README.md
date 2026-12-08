@@ -27,7 +27,7 @@ Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). No GPU needed.
    .venv/Scripts/python.exe -m pytest
    ```
 
-   Expected: `10 passed`.
+   Expected: `16 passed`.
 
 3. Run a smoke version of the register sweep (about 2 minutes). It trains three tiny models (plain, scalar gate, typed gate) for 100 steps and writes to a scratch folder:
 
@@ -50,6 +50,17 @@ The v1 sweep trains 27 one-layer models: three attention types, `K` in {2, 8, 32
 
 `results/registers/` holds 17 finished runs. `export_paper_data.py` writes the figure data and tables in `paper/` from those logs.
 
+## Sweep v2
+
+Sweep v2 draws keys from a Zipf distribution (exponent 1), so rare keys must survive many writes to frequent keys. Gated heads use no position encoding. The plain baseline keeps RoPE. Each run reports accuracy by write count, by age, and by `others`, the number of writes to other keys since the read key was last written. Gated runs also log a kill matrix: entry `(h, x, y)` measures how much a write to key `y` dims older writes to key `x` in head `h`. The grid has three variants, `K` in {2, 8, 32}, and three seeds. Each run takes about 11 minutes on a laptop CPU.
+
+```
+.venv/Scripts/python.exe experiments/registers_sweep_v2.py
+.venv/Scripts/python.exe experiments/summarize_registers.py results/registers_v2
+```
+
+Logs go to `results/registers_v2/`. Model weights are saved next to each log as `.pt` files, which git ignores.
+
 One run with your own settings:
 
 ```
@@ -68,7 +79,8 @@ One run with your own settings:
 | `src/tco/train.py` | Training and evaluation entry point |
 | `tests/` | Unit tests |
 | `experiments/` | Sweep, summary, and paper-data scripts |
-| `results/registers/` | Saved run logs (JSON) |
+| `results/registers/` | Sweep v1 run logs (JSON) |
+| `results/registers_v2/` | Sweep v2 run logs (JSON) |
 | `theory/proofs.md` | Proofs of Theorems 1 to 4, with assumptions and a review log |
 | `paper/` | Draft paper (LaTeX) |
 | `notes/` | Prior-art notes, partial |

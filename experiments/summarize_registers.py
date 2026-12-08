@@ -1,4 +1,4 @@
-"""Print mean accuracy per (keys, gate) from results/registers, across seeds."""
+"""Print mean accuracy per (keys, gate, pos) from a results folder, across seeds."""
 import json
 import sys
 from collections import defaultdict
@@ -17,11 +17,13 @@ if __name__ == "__main__":
     for f in sorted(folder.glob("*.json")):
         r = json.loads(f.read_text())
         c = r["config"]
-        groups[(c["layers"], c["heads"], c["keys"], c["gate"])].append(r)
-    for (layers, heads, keys, gate), runs in sorted(groups.items()):
+        groups[(c["layers"], c["heads"], c["keys"], c["gate"], c["pos"])].append(r)
+    for (layers, heads, keys, gate, pos), runs in sorted(groups.items()):
         lens = list(runs[0]["eval"])
-        print(f"\nL{layers} H{heads} keys={keys} gate={gate} seeds={len(runs)}")
+        print(f"\nL{layers} H{heads} keys={keys} gate={gate} pos={pos} seeds={len(runs)}")
         print("  acc by test length", dict(zip(lens, mean([[r["eval"][T]["acc"] for T in lens] for r in runs]))))
         for T in (lens[0], lens[-1]):
             print(f"  T={T} by depth", mean([r["eval"][T]["by_depth"] for r in runs]))
             print(f"  T={T} by age  ", mean([r["eval"][T]["by_age"] for r in runs]))
+            if "by_others" in runs[0]["eval"][T]:
+                print(f"  T={T} by others", mean([r["eval"][T]["by_others"] for r in runs]))
