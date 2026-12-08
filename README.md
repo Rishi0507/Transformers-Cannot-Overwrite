@@ -27,7 +27,7 @@ Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). No GPU needed.
    .venv/Scripts/python.exe -m pytest
    ```
 
-   Expected: `24 passed`. The retrofit tests need the optional `retrofit` extras (`uv pip install -e ".[dev,retrofit]"`) and skip without them.
+   Expected: `25 passed`. The retrofit tests need the optional `retrofit` extras (`uv pip install -e ".[dev,retrofit]"`) and skip without them.
 
 3. Run a smoke version of the register sweep (about 2 minutes). It trains three tiny models (plain, scalar gate, typed gate) for 100 steps and writes to a scratch folder:
 
@@ -68,6 +68,36 @@ One run with your own settings:
 ```
 
 `python -m tco.train --help` lists every option.
+
+## Retrofit on a GPU
+
+The retrofit adds typed gates to a pretrained Qwen3 model and fine-tunes them with LoRA on synthetic update streams. The baseline fine-tunes LoRA alone on the same streams. Training keys and values exclude every key and value that appears in PI-LLM. The gates start closed, so the patched model computes exactly what the base model computes until training opens them.
+
+`experiments/run_retrofit_pilot.sh` runs the whole Phase 0 pilot for one model and one seed:
+
+1. PI-LLM accuracy of the base model, prompts up to 16k tokens.
+2. The same with thinking mode on, prompts up to 8k tokens, 4 per update count (kill criterion K4).
+3. LoRA-only training and evaluation (kill criterion K1).
+4. Typed gates plus LoRA, training and evaluation.
+
+The script skips finished steps, so a stopped session can resume. Estimated time for Qwen3-0.6B on one T4: about 5 hours.
+
+### Kaggle steps
+
+1. Verify a phone number on Kaggle to unlock GPUs and internet access in notebooks.
+2. Create a GitHub fine-grained token with read access to this repository. Add it to the notebook as a Kaggle secret named `GITHUB_TOKEN`. Keep the notebook private: the clone stores the token in `.git/config`.
+3. In a notebook with GPU T4 and internet on, run:
+
+   ```
+   from kaggle_secrets import UserSecretsClient
+   tok = UserSecretsClient().get_secret("GITHUB_TOKEN")
+   !git clone https://$tok@github.com/Rishi0507/Transformers-Cannot-Overwrite.git repo
+   %cd repo
+   !pip install -q -e ".[retrofit]"
+   !bash experiments/run_retrofit_pilot.sh Qwen/Qwen3-0.6B results/retrofit/qwen3-0.6b 0
+   ```
+
+4. Download `results/retrofit/` from the notebook output. The `.json` files are the logs to commit. The `.pt` files hold the trained gate and LoRA weights.
 
 ## Layout
 

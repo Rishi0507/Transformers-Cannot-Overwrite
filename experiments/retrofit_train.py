@@ -60,7 +60,11 @@ def main():
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    dtype = torch.bfloat16 if device == "cuda" else torch.float32
+    # bf16 where supported; fp16 with loss scaling on T4 and P100
+    dtype = torch.float32
+    if device == "cuda":
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    scaler = torch.amp.GradScaler(enabled=dtype == torch.float16)
     model, tok = build(args.model, args.method, args.rank, args.lora_r, device, dtype, args.seed)
     if device == "cuda":
         model.gradient_checkpointing_enable()
@@ -88,10 +92,12 @@ def main():
             ids = torch.tensor([p + a], device=device)
             labels = torch.tensor([[-100] * len(p) + a], device=device)
             loss = model(input_ids=ids, labels=labels).loss / args.accum
-            loss.backward()
+            scaler.scale(loss).backward()
             total += loss.item()
+        scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_([p for g in groups for p in g["params"]], 1.0)
-        opt.step()
+        scaler.step(opt)
+        scaler.update()
         opt.zero_grad(set_to_none=True)
         project_gates(model)
         if step % 10 == 0 or step == args.steps - 1:
