@@ -14,7 +14,7 @@ def mean(rows):
 if __name__ == "__main__":
     folder = Path(sys.argv[1] if len(sys.argv) > 1 else "results/registers")
     groups = defaultdict(list)
-    for f in sorted(folder.glob("*.json")):
+    for f in sorted(folder.glob("L*.json")):
         r = json.loads(f.read_text())
         c = r["config"]
         groups[(c["layers"], c["heads"], c["keys"], c["gate"], c["pos"])].append(r)
