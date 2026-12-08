@@ -58,6 +58,7 @@ The user set these rules on 2026-11-11. They hold for every session.
 - 2026-11-22: draft paper in `paper/main.tex` (not compiled, LaTeX not installed). README rewritten with a five-minute quick start.
 - 2026-11-22: paper rewritten in plain language with diagrams (commit 72282f8). A compiled PDF and an Overleaf bundle (`paper/paper.zip`) sit in `paper/`, both gitignored.
 - 2026-12-08: resumed at the user's request, with a standing go-ahead to continue, commit, push, and merge pull requests. Venue plan in Section 8.2.
+- 2026-12-08: novelty re-search. One close neighbour, First Passage Attention (arXiv 2610.22714). It overlaps Theorem 2 in spirit. Typed gates, register capacity, the eviction bound, and the LLM retrofit stay open. The paper now cites FPA and CICM.
 - Next action: sweep v2, then the Qwen3 retrofit code (CPU-debugged), then an independent proof check.
 
 ## 5. Literature Survey Log
@@ -75,6 +76,7 @@ Evidence grade A means I read the abstract page. Grade B means a search summary 
 | [Context Poisoning](https://arxiv.org/abs/2609.22101) | B | Extreme-value bound on evidence margin. No cure. |
 | [First Drop of Ink](https://arxiv.org/pdf/2605.10828) | B | Hard distractors dominate attention competition. |
 | [Controlled Memory Interference in Continual LLM Agents](https://arxiv.org/pdf/2608.07622) | B | Agent-level interference study. Read in full. |
+| [When Context Changes (CICM)](https://arxiv.org/abs/2609.38866) | A | Sep 2026. One-layer analysis: old values jointly outweigh the current one. Training-free attention redirection. No architecture change. |
 | [PI-LLM benchmark on Hugging Face](https://huggingface.co/datasets/Cog2ai/pi-llm-bench) | B | Public benchmark for evaluation. |
 
 ### 5.2 Attention mechanisms with forgetting or learned position
@@ -87,6 +89,8 @@ Evidence grade A means I read the abstract page. Grade B means a search summary 
 | [PaTH Attention](https://arxiv.org/abs/2505.16381) | A | Householder-product position encoding. Converts RoPE models by continued pretraining. No interference test on LLMs. |
 | [Selective RoPE](https://arxiv.org/pdf/2511.17388) | B | Input-dependent rotations. ICLR 2026. |
 | [GRAPE](https://arxiv.org/pdf/2512.07805) | B | Group-theoretic unification of RoPE and ALiBi. FoX with constant gate equals ALiBi. |
+| [First Passage Attention (FPA)](https://arxiv.org/abs/2610.22714) | P | Oct 2026, closest theory. Positional-bias heads and token-gated FoX need d >= r-2 for its alive-set family. No forget gate keeps an old key while removing newer ones. One scalar walk per head, trained from scratch at 110M. Eviction reported without a bound. No typed gates, no PI-LLM, no retrofit. FoX solved its variable-reassignment task 15/15. |
+| [Forget Attention (SISA)](https://arxiv.org/abs/2606.02332) | A | Jun 2026. Mamba-style state transitions inside attention scores, with a FoX gate. Targets recency and extrapolation, not stale values. |
 | [Cache Engineering for Agents (AKV)](https://arxiv.org/abs/2610.28577) | A | Harness drops KV entries by policy. 27.7% cost cut. No learning inside attention, no error bound. |
 | [The Gating Mechanism of KV Cache Eviction](https://arxiv.org/abs/2611.07605) | B | One of at least six 2026 papers on learned KV eviction. Heuristic scoring, no soundness bound. |
 
@@ -166,7 +170,7 @@ The sum includes the reader's own kill vector, as in FoX. The penalty on self is
 
 ### 7.4 Known prior art and the gap
 
-FoX, PaTH, Selective Attention, CoPE, stick-breaking attention, Selective RoPE, GRAPE, and SleepGate cover the mechanism family. The open pieces are: an LLM-scale cure, a theory that ties interference to which gates can express a register, selective eviction with a soundness bound, and a head-to-head retrofit comparison.
+FoX, PaTH, Selective Attention, CoPE, stick-breaking attention, Selective RoPE, GRAPE, SleepGate, and First Passage Attention cover the mechanism family. FPA (Oct 2026) already proves a scalar-gate limit close to Theorem 2, so the paper frames Theorem 2 as a register-form companion to FPA. The open pieces are: an LLM-scale cure, a theory that ties interference to which gates can express a register, selective eviction with a soundness bound, and a head-to-head retrofit comparison.
 
 ### 7.5 Honest rating
 
@@ -235,7 +239,7 @@ ICML 2027 rules that bind this project: at most one submission if no author has 
 | 2026-11-11 | Checked machine. Ran about 45 web searches and abstract reads across agents, continual learning, latent reasoning, attention mechanisms, context rot, reliability theory. Rejected seven candidate ideas as taken. Proposed the primary idea and two backups. Created this tracker. |
 | 2026-11-11 | User approved the primary idea and shared the repo. Built the scaffold: gated attention, register task, training script, tests. Started two reader sessions for full-text prior-art notes. The user asked for commit dates spread back to August. Declined: commits keep real timestamps. |
 | 2026-11-22 | Committed pending work. Checked and revised the proofs. Wrote the draft paper and the paper-data export script. Added output-dir, seed, and key filters to the sweep. Rewrote the README. |
-| 2026-12-08 | Checked 2027 venue deadlines and wrote the venue plan (Section 8.2). Started sweep v2. |
+| 2026-12-08 | Checked 2027 venue deadlines and wrote the venue plan (Section 8.2). Started sweep v2. Novelty re-search: logged FPA, CICM, SISA. |
 
 ## 11. Resume Checklist
 
