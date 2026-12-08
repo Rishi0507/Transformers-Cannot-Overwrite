@@ -61,8 +61,14 @@ The user set these rules on 2026-11-11. They hold for every session.
 - 2026-12-08: novelty re-search. One close neighbour, First Passage Attention (arXiv 2610.22714). It overlaps Theorem 2 in spirit. Typed gates, register capacity, the eviction bound, and the LLM retrofit stay open. The paper now cites FPA and CICM.
 - 2026-12-08: sweep v2 code merged (PR 2) and running on CPU, 27 runs, about 15 minutes each.
 - 2026-12-08: Qwen3 retrofit code merged (PRs 4 and 5). Typed gates per KV head, exact identity at initialization (gate scale starts at 0), cache-compatible decoding, fp16 path for T4. Tests on a tiny random Qwen3 pass. Training data: synthetic update streams in PI-LLM format, with all 110k PI-LLM key and value words banned. `experiments/run_retrofit_pilot.sh` runs K4 and K1 for one model.
+- 2026-12-08: sweep v2 finished, 27 of 27 runs, plus controlled probes on every checkpoint. Results in paper Section 7.
+  - Depth probe (position and age fixed, in range, K=8): plain attention falls from 1.00 at one write to 0.56 at 64 writes. Both gated heads stay at 1.00. This removes the v1 confound.
+  - Interference probe (96-token gap, m writes to other keys): gated heads hold 1.00 to m=32, then fail. At m=64 the typed gate keeps 0.63 (K=8) and 0.75 (K=32), the scalar gate 0.15 and 0.34. Plain heads ignore writes to other keys.
+  - No model tracks a register older than 512 tokens.
+  - K2 (K=32, 16x the head count): typed beats scalar by 1.7 points on natural streams at T=4096 and by 41 points at m=64, with non-overlapping seed ranges. Typed loses on the long-gap probe at K=8 and has 3.6% more parameters. K2 does not fire, by a narrow margin.
+  - Rank-32 typed-gate ablation at K=32 running in `results/registers_v2_rank32/`. A plain no-position-encoding baseline is still missing: plain and gated heads differ in position encoding.
 - Blocked: every LLM experiment needs a GPU. The laptop needs minutes per optimizer step on Qwen3-0.6B.
-- Next action: finish sweep v2 and write it into the paper. Then the GPU pilot, once the user sets up Kaggle (Section 9, question 2).
+- Next action: add the rank-32 ablation and a plain no-position-encoding baseline to the paper. Then the GPU pilot, once the user sets up Kaggle (Section 9, question 2).
 
 ## 5. Literature Survey Log
 
@@ -243,6 +249,7 @@ ICML 2027 rules that bind this project: at most one submission if no author has 
 | 2026-11-11 | User approved the primary idea and shared the repo. Built the scaffold: gated attention, register task, training script, tests. Started two reader sessions for full-text prior-art notes. The user asked for commit dates spread back to August. Declined: commits keep real timestamps. |
 | 2026-11-22 | Committed pending work. Checked and revised the proofs. Wrote the draft paper and the paper-data export script. Added output-dir, seed, and key filters to the sweep. Rewrote the README. |
 | 2026-12-08 | Checked 2027 venue deadlines and wrote the venue plan (Section 8.2). Started sweep v2. Novelty re-search: logged FPA, CICM, SISA. Built the Qwen3 retrofit, PI-LLM evaluation, and the GPU runbook. |
+| 2026-12-08 | Sweep v2 finished (27 runs). Ran depth and interference probes on the checkpoints. Rewrote the paper's experiment section and abstract with v2 results. K2 passes narrowly. Started a rank-32 ablation. |
 
 ## 11. Resume Checklist
 

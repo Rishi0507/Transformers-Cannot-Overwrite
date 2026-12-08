@@ -37,7 +37,7 @@
 \maketitle
 
 \begin{abstract}
-A transformer reads its context as a list it can add to but never edit. When a fact changes, the old value stays in the list and competes with the new one. Language models lose track of the current value as updates pile up. We study this as a register problem: how many changing values can one attention layer track? We prove four results for one layer. (1) Plain softmax attention, with any position encoding that depends on position alone, cannot single out the newest of $c$ writes to a key: in some input its margin is at most $O(H(B + \ln c)/c)$, where $H$ is the number of heads and $B$ bounds the attention scores. (2) A scalar forget gate, as in the Forgetting Transformer, lets one head track one key, and no more, when writes never stop. (3) A typed forget gate, where a new write dims only older writes of the same type, lets one head track $r$ keys, where $r$ is the gate rank. (4) Notes that a typed gate has dimmed enough can be deleted from memory with a proved error bound. A small experiment agrees with result (1) in direction but does not isolate its cause, and does not separate scalar from typed gates. Results for deep models are conjectures.
+A transformer reads its context as a list it can add to but never edit. When a fact changes, the old value stays in the list and competes with the new one. Language models lose track of the current value as updates pile up. We study this as a register problem: how many changing values can one attention layer track? We prove four results for one layer. (1) Plain softmax attention, with any position encoding that depends on position alone, cannot single out the newest of $c$ writes to a key: in some input its margin is at most $O(H(B + \ln c)/c)$, where $H$ is the number of heads and $B$ bounds the attention scores. (2) A scalar forget gate, as in the Forgetting Transformer, lets one head track one key, and no more, when writes never stop. (3) A typed forget gate, where a new write dims only older writes of the same type, lets one head track $r$ keys, where $r$ is the gate rank. (4) Notes that a typed gate has dimmed enough can be deleted from memory with a proved error bound. In a 27-run experiment with fixed position and age, more writes to the read key cut a plain head's accuracy from 1.00 to 0.56 with eight keys and leave gated heads at 1.00. Dense writes to other keys break gated heads, the cost behind result (2), and typed gates resist them longer than scalar gates do. Results for deep models are conjectures.
 \end{abstract}
 
 \section{Introduction}
@@ -69,7 +69,7 @@ Figure~\ref{fig:idea} shows the three kinds of attention head we compare. A plai
 \label{fig:idea}
 \end{figure}
 
-\paragraph{Results.} Theorem~\ref{thm:plain} (Section~\ref{sec:plain}) bounds what plain attention can do. Theorem~\ref{thm:scalar} (Section~\ref{sec:scalar}) shows a scalar gate needs one head per key. Theorem~\ref{thm:typed} and Proposition~\ref{prop:rank} (Section~\ref{sec:typed}) show a typed gate of rank $r$ holds $r$ keys in one head, and that it needs rank $r$ to do so without cross-talk. Theorem~\ref{thm:evict} (Section~\ref{sec:evict}) makes deletion safe. Section~\ref{sec:exp} reports a small CPU experiment with 17 of 27 planned runs. All results cover one layer. We make no claim about deep models or about language models. Section~\ref{sec:open} lists open problems.
+\paragraph{Results.} Theorem~\ref{thm:plain} (Section~\ref{sec:plain}) bounds what plain attention can do. Theorem~\ref{thm:scalar} (Section~\ref{sec:scalar}) shows a scalar gate needs one head per key. Theorem~\ref{thm:typed} and Proposition~\ref{prop:rank} (Section~\ref{sec:typed}) show a typed gate of rank $r$ holds $r$ keys in one head, and that it needs rank $r$ to do so without cross-talk. Theorem~\ref{thm:evict} (Section~\ref{sec:evict}) makes deletion safe. Section~\ref{sec:exp} reports a 27-run CPU experiment with controlled probes. All results cover one layer. We make no claim about deep models or about language models. Section~\ref{sec:open} lists open problems.
 
 \section{Setup}\label{sec:setup}
 
@@ -224,64 +224,49 @@ $S_i - S_j$ is a sum of non-negative vectors that grows with $i$, and $b_j \ge 0
 
 A scalar gate orders penalties by age, so it can only delete the oldest notes first. A typed gate can delete a newer stale note and keep an older live one. The bound is per head and per layer.
 
-\section{Pilot experiment}\label{sec:exp}
+\section{Experiment}\label{sec:exp}
 
-\paragraph{Setup.} We trained one-layer transformers with two heads, width 64, and 52K to 56K parameters. Each uses plain, scalar-gate, or typed-gate (rank 8) attention, and all use rotary position encoding. Each token is a write, read, or filler with probability 0.3, 0.3, and 0.4. Keys are uniform over $K \in \{2, 8, 32\}$ and values uniform over 16. Training streams have length 64 to 128. We ran 4000 AdamW steps at learning rate $2\times10^{-3}$ with batch 64, and tuned no model. Test streams have length 128 to 1024, with 512 streams per length. We planned 3 seeds for each of 9 settings and stopped after 17 runs: 2 seeds per setting, and 1 seed for typed gates at $K = 32$. The repository holds every log, and a script makes every number and plot below.
+\paragraph{Setup.} We train one-layer transformers with two heads, width 64, and 52K to 56K parameters. Plain heads use rotary position encoding. Gated heads (scalar, or typed with rank 8) use none, since the gate already carries recency and rotary encoding fails past the training length. Each token is a write, read, or filler with probability 0.3, 0.3, and 0.4. Keys follow a Zipf law with exponent 1 over $K \in \{2, 8, 32\}$, so rare keys must survive many writes to common keys. Values are uniform over 16. Training streams have length 64 to 128. We run 3000 AdamW steps at learning rate $2\times10^{-3}$ with batch 64 and tune no model. That gives 27 runs: 3 heads, 3 values of $K$, 3 seeds. We test at lengths 128, 1024, and 4096, on 131K tokens per length. For each read we log the number of writes to other keys since the read key's newest write, and we save every checkpoint. The repository holds the logs, the checkpoints' probe results, and the script that writes every table here. An earlier pilot with rotary encoding in every model and uniform keys (17 runs) is in the repository too. It could not separate write count from age and position, which motivated the probes below.
 
 \begin{table}[t]
 \centering\small
-\input{table_acc.tex}
-\caption{Read accuracy by test length $T$. Training streams were at most 128 tokens. Mean over seeds, with (min, max) in brackets.}
+\input{table_v2_acc.tex}
+\caption{Read accuracy on natural streams by test length $T$. Training streams were at most 128 tokens. Mean over 3 seeds, with (min, max) in brackets.}
 \label{tab:acc}
 \end{table}
 
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{groupplot}[
-  group style={group size=2 by 1, horizontal sep=1.4cm},
-  width=0.49\linewidth, height=5.2cm,
-  xtick={0,...,6}, xticklabels={1,2,3--4,5--8,9--16,17--32,33--64},
-  xticklabel style={font=\scriptsize, rotate=35, anchor=north east},
-  yticklabel style={font=\scriptsize},
-  restrict x to domain=0:6,
-  ymin=0.5, ymax=1.03, ymajorgrids, grid style={black!12},
-  xlabel={writes $c$ to the read key so far}, xlabel style={font=\small},
-  legend style={font=\scriptsize, at={(0.03,0.03)}, anchor=south west, draw=none, fill=white, fill opacity=0.8, text opacity=1},
-  every axis plot/.append style={thick, mark size=2pt, error bars/error bar style={thin}},
-]
-\nextgroupplot[title={\small $K = 8$}, ylabel={read accuracy}]
-\addplot[color=plain, mark=*, solid, error bars/.cd, y dir=both, y explicit] table[x=x, y=mean, y error plus=eplus, y error minus=eminus] {data/depth_k8_none.dat};
-\addplot[color=scalar, mark=square*, dashed, error bars/.cd, y dir=both, y explicit] table[x=x, y=mean, y error plus=eplus, y error minus=eminus] {data/depth_k8_scalar.dat};
-\addplot[color=typed, mark=triangle*, densely dotted, error bars/.cd, y dir=both, y explicit] table[x=x, y=mean, y error plus=eplus, y error minus=eminus] {data/depth_k8_typed.dat};
-\legend{plain, scalar gate, typed gate}
-\nextgroupplot[title={\small $K = 32$}]
-\addplot[color=plain, mark=*, solid, error bars/.cd, y dir=both, y explicit] table[x=x, y=mean, y error plus=eplus, y error minus=eminus] {data/depth_k32_none.dat};
-\addplot[color=scalar, mark=square*, dashed, error bars/.cd, y dir=both, y explicit] table[x=x, y=mean, y error plus=eplus, y error minus=eminus] {data/depth_k32_scalar.dat};
-\addplot[color=typed, mark=triangle*, densely dotted, error bars/.cd, y dir=both, y explicit] table[x=x, y=mean, y error plus=eplus, y error minus=eminus] {data/depth_k32_typed.dat};
-\end{groupplot}
-\end{tikzpicture}
-\caption{Read accuracy at $T = 1024$, 8 times the training length, against how many times the read key was written so far. Bars span the seeds (typed gate at $K = 32$: one seed). We leave out $c \ge 65$: only one seed has reads there, and the logs do not record how many.}
-\label{fig:depth}
-\end{figure}
+\begin{table}[t]
+\centering\small
+\input{table_v2_others.tex}
+\caption{Read accuracy at $T = 4096$ against the number of writes to other keys since the read key's newest write. Mean over 3 seeds. A dash marks buckets with no reads.}
+\label{tab:others}
+\end{table}
+
+\paragraph{Natural streams.} Plain attention loses accuracy on long streams, and more so with more keys: 0.799 at $K = 8$ and 0.558 at $K = 32$ for $T = 4096$ (Table~\ref{tab:acc}). Gated heads stay at 1.000 for $K = 2$ and above 0.988 for $K = 8$. At $K = 32$ both gated heads fall, the scalar gate to 0.867 and the typed gate to 0.884, and the three seeds' ranges do not overlap. The loss sits in reads whose newest write is old. For ages up to the training length, both gated heads score at least 0.996 at every $K$ and $T$. At ages 129 to 512 the scalar gate scores 0.61 ($K = 8$) and 0.45 ($K = 32$), and the typed gate 0.70 and 0.54. Past age 512 every model scores below 0.15. Table~\ref{tab:others} shows the same split by competing writes: gated heads hold above 0.94 through 64 writes to other keys and collapse after.
+
+\paragraph{Probes.} Natural streams tie write count to age and position. We probe the saved checkpoints with streams that fix two of the three. Each probe reads the rarest key $x = K - 1$ and starts from a natural stream. The \emph{depth} probe puts $c$ writes to $x$ in an 80-token prefix, the newest at position 79, then 32 tokens at the training write rate with no write to $x$, then the read at position 112. Age and position stay fixed and inside the training length, and only $c$ moves. The \emph{interference} probe writes $x$ at position 23, then a 96-token gap with no write to $x$ in which exactly $m$ tokens are writes to other keys, then the read. Age and position stay fixed, and only $m$ moves. The training write rate gives $m \approx 29$. Each number averages 256 streams per seed.
 
 \begin{table}[t]
 \centering\small
-\input{table_age.tex}
-\caption{Read accuracy at $T = 1024$ against the age of the newest write to the read key, in tokens. Mean over seeds. Training streams were at most 128 tokens.}
-\label{tab:age}
+\input{table_v2_probes.tex}
+\caption{Controlled probes on the saved checkpoints, all inside the training length. Columns $m$: interference probe, accuracy when the 96-token gap holds $m$ writes to other keys. Last column: depth probe, accuracy with $c = 64$ earlier writes to the read key. Mean over 3 seeds.}
+\label{tab:probes}
 \end{table}
 
-\paragraph{Results.} With 8 keys and test length 1024, plain attention falls from 0.992 with one write to 0.806 with 17 to 32 writes (Figure~\ref{fig:depth}). Both gated models stay between 0.995 and 0.999 for every $c \le 64$. With 32 keys, no model holds steady. All three lose accuracy on long streams (Table~\ref{tab:acc}). The gated models do worse at small $c$, because with 32 keys a read with few earlier writes usually has an old newest write. Every model fails once the newest write is older than the training length (Table~\ref{tab:age}). At ages 129 to 512 with 8 keys, plain attention scores 0.104, the scalar gate 0.472, and the typed gate 0.587.
+\paragraph{Write count hurts plain heads.} In the depth probe with $K = 8$, plain attention falls from 1.000 at $c = 1$ to 0.970 at $c = 8$, 0.741 at $c = 32$, and 0.556 at $c = 64$. Both gated heads stay at 1.000 for every $c$ (Table~\ref{tab:probes}). Position and age do not change across this curve, so the write count alone causes the drop, as Theorem~\ref{thm:plain} predicts in direction. With $K = 32$ every model falls with $c$, plain heads fastest: at $c = 8$, plain scores 0.615, the scalar gate 0.848, and the typed gate 0.746. With $K = 2$ every model stays at 1.000. Sixty-four writes to the rarest key in 80 tokens is far denser than anything in training, so these curves measure robustness off the training distribution as well as interference.
 
-\paragraph{What the pilot shows and what it does not.}
+\paragraph{Writes to other keys hurt gated heads.} The interference probe shows the cost that Theorem~\ref{thm:scalar} describes. Plain heads ignore writes to other keys: at $K = 8$ and $K = 32$ they stay above 0.94 for every $m$. Gated heads hold 1.000 up to $m = 32$ and then fail. At $m = 64$ the scalar gate scores 0.152 ($K = 8$) and 0.341 ($K = 32$), and the typed gate 0.633 and 0.749. The seed ranges do not overlap (scalar 0.06 to 0.25 and 0.29 to 0.40; typed 0.53 to 0.79 and 0.71 to 0.79). At $m = 96$, where every gap token writes another key, all gated heads fail. The typed gate lasts longer because its learned gates are selective: a write to key $x$ dims older notes of $x$ 3.5 to 7.8 times more than a write to another key does (median over keys and seeds of the best head's ratio: 6.8 at $K = 2$, 7.8 at $K = 8$, 3.5 at $K = 32$). Selectivity drops at $K = 32$, where rank 8 is below $K$ and Proposition~\ref{prop:rank} rules out zero cross-talk.
+
+\paragraph{Long gaps.} We repeat the interference probe with a 1024-token gap, so the age is 1025. At $K = 8$ and $K = 32$ the scalar gate is right on every stream with no writes in the gap, drops to 0.24 ($K = 8$) and 0.82 ($K = 32$) at $m = 32$, and fails at $m = 64$. At $K = 8$ the typed gate does worse here than the scalar gate: 0.65 against 1.00 at $m = 0$, and 0.14 against 0.70 at $m = 16$. With $K = 2$ both gated heads fail even at $m = 0$. In training with two keys, no key goes unwritten for long, and we have not measured whether these gates also fire on reads and fillers. Plain heads score below 0.4 at $K = 8$ and $K = 32$. At $K = 2$ their seeds disagree, from 0.13 to 1.00 at $m = 0$.
+
+\paragraph{What the experiment shows and what it does not.}
 \begin{itemize}
-\item With 8 keys, plain attention gets worse as writes grow and gated attention does not. This matches the direction of Theorem~\ref{thm:plain}.
-\item The pilot does not show that the number of writes causes the drop. Reads with many writes also sit late in the stream, past the training length, and their newest write tends to be older. Plain attention fails at ages 33 to 128 even with 2 keys (0.398), where few writes compete. Rotary encoding beyond the training length may cause part of the drop.
-\item The pilot does not separate scalar from typed gates. Theorem~\ref{thm:scalar} is about writes that never stop. With 8 keys and length 1024, a key gets about 40 writes on average. With 32 keys the typed gate leads by 4.4 points, from one seed.
-\item Limits: 17 of 27 runs, at most two seeds where our standard is three, no per-bucket read counts, no saved checkpoints, one layer, and rotary encoding in the gated models.
+\item With position and age fixed, more writes to the read key cost plain heads accuracy and cost gated heads nothing at $K \le 8$. This matches Theorem~\ref{thm:plain} in direction. We do not test its rate.
+\item Gated heads pay for that with a new failure: dense writes to other keys erase a rare key that plain heads keep. This is the mechanism of Theorem~\ref{thm:scalar}. At $m = 64$ the typed gate keeps 0.63 to 0.75 where the scalar gate keeps 0.15 to 0.34. Both fail at $m = 96$.
+\item At $K = 32$, sixteen times the head count, the typed gate beats the scalar gate on natural streams by 1.7 points at $T = 4096$ and by 41 points on the interference probe at $m = 64$. It loses to the scalar gate on the long-gap probe at $K = 8$. It has 3.6\% more parameters.
+\item No head tracks a register older than 512 tokens. The gates do not fix length extrapolation of age at this scale. Softplus gates never reach zero, and leaks over long gaps are one candidate cause that we have not tested.
+\item Limits: one layer, two heads, three seeds. Plain heads use rotary encoding and gated heads use none, so position encoding differs between the two groups. The typed gate has rank 8 at $K = 32$, below what Theorem~\ref{thm:typed} assumes.
 \end{itemize}
-A second sweep is designed but not built. It drops position encoding from the gated models, uses Zipf key frequencies so rare keys must survive many writes to common keys, fixes age and position while varying $c$, saves checkpoints, and measures the learned kill matrix $b(\text{write } x)^\top u(\text{write } y)$.
 
 \section{Related work}\label{sec:related}
 

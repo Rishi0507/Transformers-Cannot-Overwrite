@@ -61,6 +61,15 @@ Sweep v2 draws keys from a Zipf distribution (exponent 1), so rare keys must sur
 
 Logs go to `results/registers_v2/`. Model weights are saved next to each log as `.pt` files, which git ignores.
 
+Probes and paper tables, after the sweep:
+
+```
+.venv/Scripts/python.exe experiments/probe_v2.py
+.venv/Scripts/python.exe experiments/export_v2.py
+```
+
+`probe_v2.py` needs the `.pt` files and writes `results/registers_v2/probes.json`. `export_v2.py` writes the `table_v2_*.tex` files in `paper/`.
+
 One run with your own settings:
 
 ```
@@ -113,7 +122,7 @@ The script skips finished steps, so a stopped session can resume. Estimated time
 | `tests/` | Unit tests |
 | `experiments/` | Sweeps, summaries, paper data, retrofit training, PI-LLM evaluation |
 | `results/registers/` | Sweep v1 run logs (JSON) |
-| `results/registers_v2/` | Sweep v2 run logs (JSON) |
+| `results/registers_v2/` | Sweep v2 run logs (JSON) and probe results |
 | `theory/proofs.md` | Proofs of Theorems 1 to 4, with assumptions and a review log |
 | `paper/` | Draft paper (LaTeX) |
 | `notes/` | Prior-art notes, partial |

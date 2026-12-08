@@ -32,7 +32,7 @@ if __name__ == "__main__":
     src = Path(sys.argv[1] if len(sys.argv) > 1 else "results/registers_v2")
     out = Path(sys.argv[2] if len(sys.argv) > 2 else "paper")
     groups = defaultdict(list)
-    for f in sorted(src.glob("*.json")):
+    for f in sorted(src.glob("L*.json")):
         r = json.loads(f.read_text())
         c = r["config"]
         groups[(c["keys"], f"{c['gate']}-{c['pos']}")].append(r)
@@ -69,4 +69,21 @@ if __name__ == "__main__":
             rows.append(f"{k} & {NAME[v]} & {cell(stats(sel))}")
     if rows:
         (out / "table_v2_selectivity.tex").write_text(table("rlc", "$K$ & head & median selectivity", rows))
+
+    # interference probe at the in-range gap, mean over seeds, plus the depth probe at the largest c
+    pf = src / "probes.json"
+    if pf.exists():
+        runs = json.loads(pf.read_text())["runs"]
+        gap = min((n for r in runs.values() for n in r if n.startswith("interference")), key=lambda n: int(n[16:]))
+        ms = list(next(iter(runs.values()))[gap])
+        cmax = list(next(iter(runs.values()))["depth"])[-1]
+        rows = []
+        for k, v in keys:
+            rs = [r for name, r in runs.items() if name.startswith(f"L1H2_k{k}_{v}_")]
+            if rs:
+                rows.append(f"{k} & {NAME[v]} & " + " & ".join(
+                    cell(stats([r[gap][m] for r in rs]), spread=False) for m in ms)
+                    + " & " + cell(stats([r["depth"][cmax] for r in rs]), spread=False))
+        (out / "table_v2_probes.tex").write_text(table(
+            "rl" + "c" * (len(ms) + 1), "$K$ & head & " + " & ".join(f"$m={m}$" for m in ms) + f" & depth $c={cmax}$", rows))
     print(f"wrote v2 tables from {sum(map(len, groups.values()))} runs in {len(groups)} cells")
