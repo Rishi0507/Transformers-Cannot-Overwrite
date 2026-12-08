@@ -27,7 +27,7 @@ Requirements: Python 3.12 and [uv](https://docs.astral.sh/uv/). No GPU needed.
    .venv/Scripts/python.exe -m pytest
    ```
 
-   Expected: `16 passed`.
+   Expected: `24 passed`. The retrofit tests need the optional `retrofit` extras (`uv pip install -e ".[dev,retrofit]"`) and skip without them.
 
 3. Run a smoke version of the register sweep (about 2 minutes). It trains three tiny models (plain, scalar gate, typed gate) for 100 steps and writes to a scratch folder:
 
@@ -77,8 +77,11 @@ One run with your own settings:
 | `src/tco/model.py` | Small transformer for the register task |
 | `src/tco/tasks.py` | K-register stream generator |
 | `src/tco/train.py` | Training and evaluation entry point |
+| `src/tco/retrofit.py` | Typed gates patched into pretrained Qwen3 attention |
+| `src/tco/llm.py` | Builds base, LoRA-only, and gated Qwen3 models |
+| `src/tco/kvdata.py` | Update streams in PI-LLM format, PI-LLM loader, scoring |
 | `tests/` | Unit tests |
-| `experiments/` | Sweep, summary, and paper-data scripts |
+| `experiments/` | Sweeps, summaries, paper data, retrofit training, PI-LLM evaluation |
 | `results/registers/` | Sweep v1 run logs (JSON) |
 | `results/registers_v2/` | Sweep v2 run logs (JSON) |
 | `theory/proofs.md` | Proofs of Theorems 1 to 4, with assumptions and a review log |
