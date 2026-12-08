@@ -65,9 +65,10 @@ def main():
     ap.add_argument("--depth-gap", type=int, default=32)
     ap.add_argument("--batches", type=int, default=4)
     args = ap.parse_args()
-    out = {}
-    for f in sorted(Path(args.dir).glob("*.json")):
-        if not f.with_suffix(".pt").exists():
+    pf = Path(args.dir) / "probes.json"
+    out = json.loads(pf.read_text())["runs"] if pf.exists() else {}  # keep earlier probes
+    for f in sorted(Path(args.dir).glob("L*.json")):
+        if f.stem in out or not f.with_suffix(".pt").exists():
             continue
         cfg = json.loads(f.read_text())["config"]
         model = RegisterModel(cfg["keys"], cfg["vals"], dim=cfg["dim"], layers=cfg["layers"], heads=cfg["heads"],
@@ -87,7 +88,7 @@ def main():
         out[f.stem] = res
         print(f.stem, json.dumps(res), flush=True)
     cfg_out = {"prefix": args.prefix, "depth_prefix": args.depth_prefix, "gaps": args.gaps, "depth_gap": args.depth_gap, "batches": args.batches}
-    (Path(args.dir) / "probes.json").write_text(json.dumps({"config": cfg_out, "runs": out}, indent=1))
+    pf.write_text(json.dumps({"config": cfg_out, "runs": out}, indent=1))
 
 
 if __name__ == "__main__":

@@ -70,6 +70,14 @@ Probes and paper tables, after the sweep:
 
 `probe_v2.py` needs the `.pt` files and writes `results/registers_v2/probes.json`. `export_v2.py` writes the `table_v2_*.tex` files in `paper/`.
 
+Extra runs in the paper: a plain baseline with no position encoding, and a rank-32 typed gate at 32 keys.
+
+```
+.venv/Scripts/python.exe experiments/registers_sweep_v2.py --variants none:none
+.venv/Scripts/python.exe experiments/registers_sweep_v2.py --out-dir results/registers_v2_rank32 --keys 32 --variants typed:none --rank 32
+.venv/Scripts/python.exe experiments/probe_v2.py --dir results/registers_v2_rank32
+```
+
 One run with your own settings:
 
 ```
