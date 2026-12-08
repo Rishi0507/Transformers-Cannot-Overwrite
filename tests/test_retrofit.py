@@ -87,3 +87,13 @@ def test_gate_scale_gets_gradient_at_init_and_stays_nonnegative():
         lams[0].fill_(-1.0)
     project_gates(model)
     assert (lams[0] >= 0).all()
+
+
+def test_fp32_gates_run_on_half_precision_base():
+    model = tiny("sdpa").to(torch.bfloat16).train()
+    add_typed_gates(model, rank=7)
+    open_gates(model)
+    ids = torch.randint(97, (2, T))
+    model(ids, labels=ids).loss.backward()
+    gate = model.model.layers[0].self_attn.gate
+    assert gate.kill.weight.dtype == torch.float32 and gate.kill.weight.grad is not None

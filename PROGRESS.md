@@ -59,7 +59,10 @@ The user set these rules on 2026-11-11. They hold for every session.
 - 2026-11-22: paper rewritten in plain language with diagrams (commit 72282f8). A compiled PDF and an Overleaf bundle (`paper/paper.zip`) sit in `paper/`, both gitignored.
 - 2026-12-08: resumed at the user's request, with a standing go-ahead to continue, commit, push, and merge pull requests. Venue plan in Section 8.2.
 - 2026-12-08: novelty re-search. One close neighbour, First Passage Attention (arXiv 2610.22714). It overlaps Theorem 2 in spirit. Typed gates, register capacity, the eviction bound, and the LLM retrofit stay open. The paper now cites FPA and CICM.
-- Next action: sweep v2, then the Qwen3 retrofit code (CPU-debugged), then an independent proof check.
+- 2026-12-08: sweep v2 code merged (PR 2) and running on CPU, 27 runs, about 15 minutes each.
+- 2026-12-08: Qwen3 retrofit code merged (PRs 4 and 5). Typed gates per KV head, exact identity at initialization (gate scale starts at 0), cache-compatible decoding, fp16 path for T4. Tests on a tiny random Qwen3 pass. Training data: synthetic update streams in PI-LLM format, with all 110k PI-LLM key and value words banned. `experiments/run_retrofit_pilot.sh` runs K4 and K1 for one model.
+- Blocked: every LLM experiment needs a GPU. The laptop needs minutes per optimizer step on Qwen3-0.6B.
+- Next action: finish sweep v2 and write it into the paper. Then the GPU pilot, once the user sets up Kaggle (Section 9, question 2).
 
 ## 5. Literature Survey Log
 
@@ -227,7 +230,7 @@ ICML 2027 rules that bind this project: at most one submission if no author has 
 ## 9. Open Questions for the User
 
 1. Target venue and deadline?
-2. Can the user create a Kaggle account and share an API token, so free GPU runs can launch from this laptop?
+2. Kaggle for the GPU pilot: either run the notebook steps in the README (Retrofit on a GPU), or share a Kaggle API token so runs launch from this laptop.
 3. Send Prof. Zuazua a correction to two email claims (positional-encoding scope, v1 confound)?
 4. Author line and title of the draft.
 5. Run the 10 missing v1 runs (about 2.5 CPU hours) before sending, or send with 17?
@@ -239,7 +242,7 @@ ICML 2027 rules that bind this project: at most one submission if no author has 
 | 2026-11-11 | Checked machine. Ran about 45 web searches and abstract reads across agents, continual learning, latent reasoning, attention mechanisms, context rot, reliability theory. Rejected seven candidate ideas as taken. Proposed the primary idea and two backups. Created this tracker. |
 | 2026-11-11 | User approved the primary idea and shared the repo. Built the scaffold: gated attention, register task, training script, tests. Started two reader sessions for full-text prior-art notes. The user asked for commit dates spread back to August. Declined: commits keep real timestamps. |
 | 2026-11-22 | Committed pending work. Checked and revised the proofs. Wrote the draft paper and the paper-data export script. Added output-dir, seed, and key filters to the sweep. Rewrote the README. |
-| 2026-12-08 | Checked 2027 venue deadlines and wrote the venue plan (Section 8.2). Started sweep v2. Novelty re-search: logged FPA, CICM, SISA. |
+| 2026-12-08 | Checked 2027 venue deadlines and wrote the venue plan (Section 8.2). Started sweep v2. Novelty re-search: logged FPA, CICM, SISA. Built the Qwen3 retrofit, PI-LLM evaluation, and the GPU runbook. |
 
 ## 11. Resume Checklist
 

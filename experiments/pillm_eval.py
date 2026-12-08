@@ -21,18 +21,28 @@ def main():
     ap.add_argument("--pillm", default="data/pillm/core.parquet")
     ap.add_argument("--max-tokens", type=int, default=16384, help="skip prompts longer than this")
     ap.add_argument("--limit", type=int, default=0, help="first N prompts only, for smoke tests")
+    ap.add_argument("--per-level", type=int, default=0, help="at most N prompts per update count")
     ap.add_argument("--thinking", action="store_true")
     ap.add_argument("--max-new", type=int, default=1024)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    dtype = torch.bfloat16 if device == "cuda" else torch.float32
+    dtype = torch.float32
+    if device == "cuda":
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     model, tok = build(args.model, args.method, args.rank, args.lora_r, device, dtype)
     if args.weights:
         load_trainable(model, args.weights)
     model.eval()
     rows = load_pillm(args.pillm, args.max_tokens)
+    if args.per_level:
+        seen, keep = defaultdict(int), []
+        for r in rows:
+            seen[r["n_updates"]] += 1
+            if seen[r["n_updates"]] <= args.per_level:
+                keep.append(r)
+        rows = keep
     rows = rows[:args.limit] if args.limit else rows
     by_u, recs, t0 = defaultdict(list), [], time.time()
     with torch.no_grad():

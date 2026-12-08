@@ -25,6 +25,7 @@ class TypedGate(nn.Module):
     def forward(self, h, S0=None):
         # h: (B, T, hidden) -> b, S: (B, kv_heads, T, rank)
         B, T, _ = h.shape
+        h = h.to(self.kill.weight.dtype)  # gates stay fp32 on a half-precision base
         u = F.softplus(self.kill(h).float()).view(B, T, self.kv_heads, -1).transpose(1, 2)
         b = F.softplus(self.sig(h).float()).view(B, T, self.kv_heads, -1).transpose(1, 2)
         b = b * self.lam.view(1, -1, 1, 1)
