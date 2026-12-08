@@ -56,7 +56,9 @@ The user set these rules on 2026-11-11. They hold for every session.
 - 2026-11-22: resumed at the user's request. Prof. Enrique Zuazua (FAU) asked for the draft and code on 2026-11-22. He has not committed to co-authoring.
 - 2026-11-22: proofs checked line by line by the same author and revised (log in `theory/proofs.md`, Section 8). No claim failed. Scope corrections: Theorem 1 covers data-independent positional schemes only, and the v1 depth curve confounds write count with age and position.
 - 2026-11-22: draft paper in `paper/main.tex` (not compiled, LaTeX not installed). README rewritten with a five-minute quick start.
-- Next action: user decisions in Section 9, then sweep v2, then an independent proof check.
+- 2026-11-22: paper rewritten in plain language with diagrams (commit 72282f8). A compiled PDF and an Overleaf bundle (`paper/paper.zip`) sit in `paper/`, both gitignored.
+- 2026-12-08: resumed at the user's request, with a standing go-ahead to continue, commit, push, and merge pull requests. Venue plan in Section 8.2.
+- Next action: sweep v2, then the Qwen3 retrofit code (CPU-debugged), then an independent proof check.
 
 ## 5. Literature Survey Log
 
@@ -203,6 +205,21 @@ Rules for Tier C:
 - Use free quota (Kaggle gives about 30 GPU-hours per week on T4-class cards) for 0.6B and 1.7B runs.
 - Spend the H100 hours last, on the single run that decides the largest-model claim.
 
+### 8.2 Venue plan (2026-12-08)
+
+| Venue | Deadline | Fit | Needed beyond the shared items | Decision |
+|-------|----------|-----|--------------------------------|----------|
+| ICLR 2027 | 2026-09-25 | Strong | Passed | ICLR 2028 (about Sep 2027) is the fallback for the full version |
+| ACL 2027 (ARR) | 2027-01-04 | Medium | LLM results on PI-LLM and the LoRA-only comparison | Skip. No LLM results yet |
+| ICML 2027 | Abstract 2027-01-14, paper 2027-01-22 | Strong | Sweep v2 with K2 settled, a 0.6B or 1.7B retrofit with K1 and K4 checks | Stretch. Go only if both land by mid-January |
+| COLM 2027 | About 2027-03-31 (estimated) | Strong | 1.7B retrofit, three seeds, K1, K3, K4, 10x stream extrapolation | Checkpoint target |
+| NeurIPS 2027 | About 2027-05-21 (unconfirmed) | Strongest | Tier B: 1.7B and 4B retrofits, all kill criteria, eviction demo | Main target |
+| ACML 2027 | Not announced (2026 was about July 5) | Lower bar | Theory, sweep v2, one 0.6B retrofit | Fallback |
+
+Shared items for every venue: sweep v2 with three seeds, K2 settled, an independent proof check, a compiled paper in the venue template, full-text related work, a fresh novelty search, and an anonymized code release.
+
+ICML 2027 rules that bind this project: at most one submission if no author has published at a listed venue, disclosure of substantive generative-AI use, and anonymized code only.
+
 ## 9. Open Questions for the User
 
 1. Target venue and deadline?
@@ -218,6 +235,7 @@ Rules for Tier C:
 | 2026-11-11 | Checked machine. Ran about 45 web searches and abstract reads across agents, continual learning, latent reasoning, attention mechanisms, context rot, reliability theory. Rejected seven candidate ideas as taken. Proposed the primary idea and two backups. Created this tracker. |
 | 2026-11-11 | User approved the primary idea and shared the repo. Built the scaffold: gated attention, register task, training script, tests. Started two reader sessions for full-text prior-art notes. The user asked for commit dates spread back to August. Declined: commits keep real timestamps. |
 | 2026-11-22 | Committed pending work. Checked and revised the proofs. Wrote the draft paper and the paper-data export script. Added output-dir, seed, and key filters to the sweep. Rewrote the README. |
+| 2026-12-08 | Checked 2027 venue deadlines and wrote the venue plan (Section 8.2). Started sweep v2. |
 
 ## 11. Resume Checklist
 
